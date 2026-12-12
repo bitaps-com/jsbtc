@@ -532,20 +532,20 @@ describe(`${(browser) ? 'Browser' : 'Node'} test jsbtc library`, function () {
             let secret = Buffer.from("w", 'utf8');
             for (let i = 0 ; i < 1000; i++) {
                 let shares = __split_secret(5, 5, secret);
-                let s = __restore_secret(shares);
+                let s = __restore_secret(shares, 5);
                 equal(s.toString('utf8'), secret.toString('utf8'));
             }
             secret = Buffer.from("w36575hrhgdivgsidyufgiuhgvsufgoyirsgfiusgrf", 'utf8');
             for (let i = 0 ; i < 1000; i++) {
                 let shares = __split_secret(5, 5, secret);
-                let s = __restore_secret(shares);
+                let s = __restore_secret(shares, 5);
                 equal(s.toString('utf8'), secret.toString('utf8'));
             }
             secret = Buffer.from("Super puper secret for splitting test", 'utf8');
             for (let i = 2; i < 30; i++) {
                 let t =  Math.floor(Math.random() * (30 - i )) + i;
                 let shares = __split_secret(i, t, secret);
-                let r = __restore_secret(shares);
+                let r = __restore_secret(shares, i);
                 equal(r.toString('utf8'), secret.toString('utf8'));
             }
 
@@ -559,7 +559,7 @@ describe(`${(browser) ? 'Browser' : 'Node'} test jsbtc library`, function () {
                     let i = keys[Math.floor(Math.random() * (Object.keys(shares).length))];
                     s[i] = shares[i];
                 } while (Object.keys(s).length < i);
-                let r = __restore_secret(s);
+                let r = __restore_secret(s, i);
                 equal(r.toString('utf8'), secret.toString('utf8'));
 
             }
@@ -575,11 +575,102 @@ describe(`${(browser) ? 'Browser' : 'Node'} test jsbtc library`, function () {
 
                     s[i] = shares[i];
                 } while (Object.keys(s).length < i);
-                let r = __restore_secret(s);
+                let r = __restore_secret(s, i);
                 equal(r.toString('utf8'), secret.toString('utf8'));
 
             }
         }).timeout(14000);
+
+        it('Threshold validation - reject insufficient shares', () => {
+            let secret = Buffer.from("Test secret for threshold validation", 'utf8');
+            
+            // Test threshold=3, total=5
+            let shares = __split_secret(3, 5, secret);
+            
+            // Should succeed with exactly threshold shares
+            let subset3 = {};
+            let keys = Object.keys(shares);
+            for (let i = 0; i < 3; i++) {
+                subset3[keys[i]] = shares[keys[i]];
+            }
+            let recovered = __restore_secret(subset3, 3);
+            equal(recovered.toString('utf8'), secret.toString('utf8'));
+            
+            // Should succeed with more than threshold shares
+            let subset4 = {};
+            for (let i = 0; i < 4; i++) {
+                subset4[keys[i]] = shares[keys[i]];
+            }
+            recovered = __restore_secret(subset4, 3);
+            equal(recovered.toString('utf8'), secret.toString('utf8'));
+            
+            // Should REJECT with fewer than threshold shares
+            let subset2 = {};
+            for (let i = 0; i < 2; i++) {
+                subset2[keys[i]] = shares[keys[i]];
+            }
+            try {
+                __restore_secret(subset2, 3);
+                throw new Error("Should have thrown error for insufficient shares");
+            } catch (e) {
+                equal(e.message.includes("Insufficient shares"), true);
+            }
+            
+            // Should REJECT with threshold=1 share when threshold=5
+            let subset1 = {};
+            subset1[keys[0]] = shares[keys[0]];
+            try {
+                __restore_secret(subset1, 5);
+                throw new Error("Should have thrown error for insufficient shares");
+            } catch (e) {
+                equal(e.message.includes("Insufficient shares"), true);
+            }
+        });
+
+        it('Threshold validation - invalid threshold parameter', () => {
+            let secret = Buffer.from("Test", 'utf8');
+            let shares = __split_secret(3, 5, secret);
+            
+            // Should reject undefined threshold
+            try {
+                __restore_secret(shares);
+                throw new Error("Should have thrown error for missing threshold");
+            } catch (e) {
+                equal(e.message.includes("Threshold parameter is required"), true);
+            }
+            
+            // Should reject null threshold
+            try {
+                __restore_secret(shares, null);
+                throw new Error("Should have thrown error for null threshold");
+            } catch (e) {
+                equal(e.message.includes("Threshold parameter is required"), true);
+            }
+            
+            // Should reject threshold < 2
+            try {
+                __restore_secret(shares, 1);
+                throw new Error("Should have thrown error for threshold < 2");
+            } catch (e) {
+                equal(e.message.includes("Invalid threshold"), true);
+            }
+            
+            // Should reject threshold > 255
+            try {
+                __restore_secret(shares, 256);
+                throw new Error("Should have thrown error for threshold > 255");
+            } catch (e) {
+                equal(e.message.includes("Invalid threshold"), true);
+            }
+            
+            // Should reject non-number threshold
+            try {
+                __restore_secret(shares, "3");
+                throw new Error("Should have thrown error for non-number threshold");
+            } catch (e) {
+                equal(e.message.includes("Invalid threshold"), true);
+            }
+        });
     });
 
     describe("Private/Public key functions:", function () {
