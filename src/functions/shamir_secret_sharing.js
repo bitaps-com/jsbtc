@@ -143,10 +143,24 @@ module.exports = function (S) {
         return shares;
     };
 
-    S.__restore_secret = (shares) => {
+    S.__restore_secret = (shares, threshold) => {
       let secret = BF([]);
       let shareLength = null;
       let q = [];
+
+      // Validate threshold parameter
+      if (threshold === undefined || threshold === null) {
+        throw new Error("Threshold parameter is required");
+      }
+      if (typeof threshold !== 'number' || threshold < 2 || threshold > 255) {
+        throw new Error("Invalid threshold: must be a number between 2 and 255");
+      }
+
+      // Count shares and validate minimum threshold requirement
+      let shareCount = Object.keys(shares).length;
+      if (shareCount < threshold) {
+        throw new Error(`Insufficient shares: need at least ${threshold} shares, got ${shareCount}`);
+      }
 
       for (let i in shares) {
           i = parseInt(i);
