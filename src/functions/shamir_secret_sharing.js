@@ -55,7 +55,7 @@ module.exports = function (S) {
 
     S.__shamirFn = (x, q) => {
         let r = 0;
-        for (let a of q) r = S.__GF256_add(r, S.__GF256_mul(a, S.__GF256_pow(x, q.indexOf(a))));
+        for (let i = 0; i < q.length; i++) r = S.__GF256_add(r, S.__GF256_mul(q[i], S.__GF256_pow(x, i)));
         return r;
     };
 
@@ -126,13 +126,11 @@ module.exports = function (S) {
             let q = [secret[b]];
 
             for (let i = 0; i < threshold - 1; i++) {
-                do {
-                    if (ePointer >= e.length) {
-                        ePointer = 0;
-                        e = S.generateEntropy({hex:false});
-                    }
-                    w  = e[ePointer++];
-                } while (q.includes(w));
+                  if (ePointer >= e.length) {
+                      ePointer = 0;
+                      e = S.generateEntropy({hex:false});
+                  }
+                  w  = e[ePointer++];
                 q.push(w);
             }
 
