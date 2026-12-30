@@ -245,6 +245,14 @@ describe(`${(browser) ? 'Browser' : 'Node'} test jsbtc library`, function () {
             }
         }).timeout(10000);
 
+        it('combineMnemonic with embedded indexes honors a custom wordList', () => {
+            let wordList = window.BIP39_WORDLIST.slice().reverse();
+            let m = entropyToMnemonic(generateEntropy(), {wordList: wordList});
+            let shares = splitMnemonic(2, 3, m, {embeddedIndex: true, wordList: wordList});
+            equal(combineMnemonic(shares.slice(0, 2), {wordList: wordList}), m);
+            equal(combineMnemonic(shares.slice(1, 3), {wordList: wordList}), m);
+        });
+
         it('split mnemonic with embedded indexes', () => {
             let m = 'young crime force door joy subject situate hen pen sweet brisk snake nephew sauce ' +
                    'point skate life truly hockey scout assault lab impulse boss';

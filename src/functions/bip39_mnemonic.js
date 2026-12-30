@@ -353,7 +353,7 @@ module.exports = function (S) {
                     checkSum: false,
                     hex: false
                 });
-                let i = S.getMnemonicCheckSumData(share);
+                let i = S.getMnemonicCheckSumData(share, {wordList: A.wordList});
                 if (s[i] !== undefined) throw new Error("Non unique or invalid shares");
                 s[i] = e;
             }
